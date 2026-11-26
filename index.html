@@ -163,13 +163,18 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .evt b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .evt .rt { text-align: right; color: var(--muted); }
 
-dialog { border: 0; border-radius: 12px; padding: 0; width: min(440px, calc(100vw - 32px)); background: var(--surface); color: var(--text); box-shadow: 0 24px 60px rgba(20,24,26,.22); }
+.modal { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; }
+.modal[hidden] { display: none; }
+.modal-bg { position: absolute; inset: 0; background: rgba(20, 24, 26, .38); }
+.modal-card { position: relative; border: 0; border-radius: 12px; padding: 0; width: min(440px, 100%); background: var(--surface); color: var(--text); box-shadow: 0 24px 60px rgba(20,24,26,.22); }
 button { cursor: pointer; }
 .ib { cursor: pointer; }
 .sheet-bg { display: none; }
 .content.fill { display: flex; flex-direction: column; align-content: normal; }
 .content.fill .subs { flex: 1; min-height: 420px; }
-dialog::backdrop { background: rgba(20, 24, 26, .38); }
+.toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; z-index: 80; background: rgba(20,24,26,.92); color: #fff; padding: 8px 14px; border-radius: 999px; font-size: var(--fs-md); transition: opacity .18s var(--ease), transform .18s var(--ease); max-width: calc(100vw - 32px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+.banner { grid-column: span 12; display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: var(--radius); background: var(--danger-soft); color: var(--danger); }
 .dlg-h { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-4) var(--space-4) var(--space-2); font-weight: 600; }
 .dlg-b { padding: 0 var(--space-4) var(--space-2); display: flex; flex-direction: column; gap: var(--space-3); }
 .fld { display: flex; flex-direction: column; gap: 6px; }
@@ -280,8 +285,9 @@ dialog::backdrop { background: rgba(20, 24, 26, .38); }
   </div>
 </div>
 
-<dialog id="dlg">
-  <form method="dialog" id="dlgForm">
+<div class="modal" id="dlg" hidden>
+  <div class="modal-bg" id="dlgBg"></div>
+  <form id="dlgForm" class="modal-card">
     <div class="dlg-h" id="dlgTitle">新增订阅</div>
     <div class="dlg-b">
       <label class="fld"><span>服务名称</span><input id="fName" type="text" placeholder="例如 Grokbot" required maxlength="24"></label>
@@ -291,7 +297,7 @@ dialog::backdrop { background: rgba(20, 24, 26, .38); }
     </div>
     <div class="dlg-f"><button class="btn danger-ghost" type="button" id="fDelete" hidden>删除</button><span class="sp"></span><button class="btn" type="button" id="fCancel">取消</button><button class="btn primary" type="submit" id="fSave">保存</button></div>
   </form>
-</dialog>
+</div>
 
 <script>
 (function () {
@@ -329,7 +335,8 @@ dialog::backdrop { background: rgba(20, 24, 26, .38); }
     } catch (e) {}
     return JSON.parse(JSON.stringify(SEED));
   }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} }
+  let saveError = false;
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); saveError = false; } catch (e) { saveError = true; } }
   function uid() { return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 
   function startOfDay(d) { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
@@ -388,6 +395,12 @@ dialog::backdrop { background: rgba(20, 24, 26, .38); }
     else if (view === 'subs') box.innerHTML = subsHTML(subs);
     else if (view === 'reminders') box.innerHTML = remindersHTML(subs);
     else box.innerHTML = settingsHTML();
+    if (saveError) {
+      const b = document.createElement('div');
+      b.className = 'banner';
+      b.textContent = '这台设备的浏览器不让保存（可能是无痕模式），改动只在本次打开有效。请在「设置」里导出备份。';
+      box.insertBefore(b, box.firstChild);
+    }
     el('navCount').textContent = subs.length;
     el('netCover').textContent = subs.length + ' / ' + subs.length;
     el('chanDesktop').textContent = db.settings.desktop && ('Notification' in window) && Notification.permission === 'granted' ? '已开' : '关';
@@ -529,6 +542,8 @@ dialog::backdrop { background: rgba(20, 24, 26, .38); }
       '<div class="row"><span class="k">检查时间</span><span class="grow">每天 <select id="setHour">' + Array.from({ length: 24 }, function (_, h) { return h; }).map(function (h) { return '<option value="' + h + '"' + (db.settings.hour === h ? ' selected' : '') + '>' + (h < 10 ? '0' + h : h) + ':00</option>'; }).join('') + '</select> 检查</span></div>' +
       '<div class="row"><span class="k">渠道</span><span class="grow">桌面通知 <span class="hint">（在「提醒」里开启）</span></span></div></section>' +
       '<section class="card panel"><div class="card-h"><h2>数据</h2><span class="muted">存在这台设备的浏览器里</span></div>' +
+      '<div class="row"><span class="k">本机已存</span><span class="grow">' + db.subs.length + ' 条 · 存在这个浏览器里' + (saveError ? '（当前无法写入）' : '') + '</span></div>' +
+      '<div class="row"><span class="grow"><b>搬到手机</b><div class="hint">复制一条链接，发到手机打开就带过去（数据在链接里，不会上传）。</div></span><button class="btn" id="btnLink">复制链接</button></div>' +
       '<div class="row"><span class="grow"><b>导出数据</b><div class="hint">导出一个 JSON 文件，可以备份或换设备导入。</div></span><button class="btn" id="btnExport">导出 JSON</button></div>' +
       '<div class="row"><span class="grow"><b>导出到日历</b><div class="hint">下载 .ics 文件，导入手机或电脑日历，到期前 3 天手机会自己提醒。</div></span><button class="btn" id="btnIcs">导出 .ics</button></div>' +
       '<div class="row"><span class="grow"><b>导入</b><div class="hint">选择之前导出的 JSON，会覆盖当前数据。</div></span><button class="btn" id="btnImport">选择文件</button><input type="file" id="fileImport" accept="application/json" hidden></div>' +
@@ -569,6 +584,7 @@ dialog::backdrop { background: rgba(20, 24, 26, .38); }
     const bc = el('btnCheck'); if (bc) bc.addEventListener('click', function () { db.fired = {}; const n = checkDue(); save(); render(); if (!n) alert('没有到点的提醒。到点后打开页面就会弹。'); });
     const be = el('btnExport'); if (be) be.addEventListener('click', exportJSON);
     const bi2 = el('btnIcs'); if (bi2) bi2.addEventListener('click', exportICS);
+    const bl = el('btnLink'); if (bl) bl.addEventListener('click', copyLink);
     const bi = el('btnImport'); if (bi) bi.addEventListener('click', function () { el('fileImport').click(); });
     const fi = el('fileImport'); if (fi) fi.addEventListener('change', importJSON);
     const br = el('btnReset'); if (br) br.addEventListener('click', function () { if (confirm('恢复成最初的 5 条示例？自己加的会删掉。')) { db = JSON.parse(JSON.stringify(SEED)); save(); selId = null; render(); } });
@@ -606,6 +622,15 @@ dialog::backdrop { background: rgba(20, 24, 26, .38); }
     a.download = 'subscriptions-' + new Date().toISOString().slice(0, 10) + '.json';
     a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+  function encodeData(obj) { return btoa(unescape(encodeURIComponent(JSON.stringify(obj)))).replace(/=+$/, ''); }
+  function decodeData(str) { return JSON.parse(decodeURIComponent(escape(atob(str)))); }
+  function copyLink() {
+    const url = location.origin + location.pathname + '#data=' + encodeData({ subs: db.subs, settings: db.settings });
+    const done = function () { toast('链接已复制，发到手机打开即可'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(done, function () { window.prompt('复制这条链接', url); });
+    } else { window.prompt('复制这条链接', url); }
   }
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function exportICS() {
@@ -661,6 +686,16 @@ dialog::backdrop { background: rgba(20, 24, 26, .38); }
 
   /* ---------- 表单 ---------- */
   let editingId = null;
+  let toastTimer = null;
+  function toast(msg) {
+    let t = document.getElementById('toast');
+    if (!t) { t = document.createElement('div'); t.className = 'toast'; t.id = 'toast'; document.body.appendChild(t); }
+    t.textContent = msg;
+    requestAnimationFrame(function () { t.classList.add('on'); });
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('on'); }, 2400);
+  }
+  function closeForm() { el('dlg').hidden = true; editingId = null; }
   function openForm(id) {
     editingId = id || null;
     const s = id ? db.subs.filter(function (x) { return x.id === id; })[0] : null;
@@ -672,7 +707,7 @@ dialog::backdrop { background: rgba(20, 24, 26, .38); }
     el('fType').value = s ? s.type : '对话助手';
     el('fNote').value = s ? s.note : '';
     el('fDelete').hidden = !s;
-    el('dlg').showModal();
+    el('dlg').hidden = false;
     setTimeout(function () { el('fName').focus(); }, 30);
   }
   function askDelete(id) {
@@ -685,8 +720,8 @@ dialog::backdrop { background: rgba(20, 24, 26, .38); }
     if (selId === id) selId = null;
     save(); render();
   }
-  el('fCancel').addEventListener('click', function () { el('dlg').close(); });
-  el('fDelete').addEventListener('click', function () { if (editingId && confirm('删除这条订阅？')) { const id = editingId; el('dlg').close(); remove(id); } });
+  el('fCancel').addEventListener('click', function () { closeForm(); });
+  el('fDelete').addEventListener('click', function () { if (editingId && confirm('删除这条订阅？')) { const id = editingId; closeForm(); remove(id); } });
   el('dlgForm').addEventListener('submit', function (ev) {
     ev.preventDefault();
     const name = el('fName').value.trim();
@@ -701,27 +736,48 @@ dialog::backdrop { background: rgba(20, 24, 26, .38); }
       db.subs.push(Object.assign({ id: id }, data));
       selId = id;
     }
-    save(); el('dlg').close(); render();
+    save(); closeForm(); q = ''; const qi = el('q'); if (qi) qi.value = ''; filter = 'all'; toast('已保存：' + name + '，共 ' + db.subs.length + ' 条'); go('subs');
   });
 
+  el('dlgBg').addEventListener('click', closeForm);
   el('addBtn').addEventListener('click', function () { openForm(null); });
   el('footGear').addEventListener('click', function () { go('settings'); });
   el('q').addEventListener('input', function () { q = el('q').value.trim(); if (view === 'subs') render(); });
   document.addEventListener('keydown', function (e) {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'n') { e.preventDefault(); openForm(null); }
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); go('subs'); setTimeout(function () { el('q').focus(); }, 60); }
-    if (e.key === 'Escape') { if (el('dlg').open) el('dlg').close(); }
+    if (e.key === 'Escape') { if (!el('dlg').hidden) closeForm(); }
   });
 
   document.querySelectorAll('#nav a').forEach(function (a) {
     a.addEventListener('click', function (ev) { ev.preventDefault(); go(a.dataset.view); });
   });
   window.addEventListener('hashchange', function () {
+    if (importFromHash()) { render(); return; }
     const v = location.hash.slice(1);
     if (['overview', 'subs', 'reminders', 'settings'].indexOf(v) >= 0 && v !== view) { view = v; render(); }
   });
 
   /* ---------- 启动 ---------- */
+  function importFromHash() {
+    if ((location.hash || '').indexOf('#data=') !== 0) return false;
+    try {
+      const o = decodeData(location.hash.slice(6));
+      if (o && Array.isArray(o.subs)) {
+        db.subs = o.subs.map(function (s) { return { id: s.id || uid(), name: String(s.name || '未命名'), due: s.due, time: s.time || '', type: s.type || '对话助手', lead: +s.lead || 3, note: s.note || '' }; });
+        if (o.settings) db.settings = Object.assign({}, db.settings, o.settings);
+        db.fired = {};
+        selId = null;
+        save();
+        history.replaceState(null, '', location.pathname + location.search + '#subs');
+        view = 'subs';
+        setTimeout(function () { toast('已从链接导入 ' + db.subs.length + ' 条'); }, 250);
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+  importFromHash();
   view = (location.hash || '#overview').slice(1);
   if (['overview', 'subs', 'reminders', 'settings'].indexOf(view) < 0) view = 'overview';
   render();
