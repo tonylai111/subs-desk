@@ -1,16 +1,41 @@
 {
   "format": 1,
   "type": "template",
-  "title": { "zh": "订阅台", "en": "Subscription Desk" },
+  "title": {
+    "zh": "订阅台",
+    "en": "Subscription Desk"
+  },
   "kind": "desktop",
   "screens": [
-    { "file": "overview.html", "title": { "zh": "总览", "en": "Overview" } },
-    { "file": "entries.html", "title": { "zh": "订阅", "en": "Subscriptions" } }
+    {
+      "file": "overview.html",
+      "title": {
+        "zh": "总览",
+        "en": "Overview"
+      }
+    },
+    {
+      "file": "entries.html",
+      "title": {
+        "zh": "订阅",
+        "en": "Subscriptions"
+      }
+    },
+    {
+      "file": "app.html",
+      "title": {
+        "zh": "工作台",
+        "en": "Workspace"
+      }
+    }
   ],
   "style": "tech",
   "lang": "zh",
   "license": "CC0-1.0",
-  "author": { "login": "orderg-x", "id": 271418316 },
+  "author": {
+    "login": "orderg-x",
+    "id": 271418316
+  },
   "from": {
     "id": "orderg-x__pocket-ledger",
     "rev": "08e9e40834f9",

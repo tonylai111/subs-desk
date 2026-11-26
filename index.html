@@ -522,7 +522,8 @@ dialog::backdrop { background: rgba(20, 24, 26, .38); }
       '<div class="row"><span class="k">检查时间</span><span class="grow">每天 <select id="setHour">' + Array.from({ length: 24 }, function (_, h) { return h; }).map(function (h) { return '<option value="' + h + '"' + (db.settings.hour === h ? ' selected' : '') + '>' + (h < 10 ? '0' + h : h) + ':00</option>'; }).join('') + '</select> 检查</span></div>' +
       '<div class="row"><span class="k">渠道</span><span class="grow">桌面通知 <span class="hint">（在「提醒」里开启）</span></span></div></section>' +
       '<section class="card panel"><div class="card-h"><h2>数据</h2><span class="muted">存在这台设备的浏览器里</span></div>' +
-      '<div class="row"><span class="grow"><b>导出</b><div class="hint">导出一个 JSON 文件，可以备份或换设备导入。</div></span><button class="btn" id="btnExport">导出 JSON</button></div>' +
+      '<div class="row"><span class="grow"><b>导出数据</b><div class="hint">导出一个 JSON 文件，可以备份或换设备导入。</div></span><button class="btn" id="btnExport">导出 JSON</button></div>' +
+      '<div class="row"><span class="grow"><b>导出到日历</b><div class="hint">下载 .ics 文件，导入手机或电脑日历，到期前 3 天手机会自己提醒。</div></span><button class="btn" id="btnIcs">导出 .ics</button></div>' +
       '<div class="row"><span class="grow"><b>导入</b><div class="hint">选择之前导出的 JSON，会覆盖当前数据。</div></span><button class="btn" id="btnImport">选择文件</button><input type="file" id="fileImport" accept="application/json" hidden></div>' +
       '<div class="row"><span class="grow"><b>重置</b><div class="hint">恢复成最初的 5 条示例，自己加的都删掉。</div></span><button class="btn danger-ghost" id="btnReset">重置为示例</button></div></section>';
   }
@@ -559,6 +560,7 @@ dialog::backdrop { background: rgba(20, 24, 26, .38); }
     const bt = el('btnTest'); if (bt) bt.addEventListener('click', function () { testNotify(); });
     const bc = el('btnCheck'); if (bc) bc.addEventListener('click', function () { db.fired = {}; const n = checkDue(); save(); render(); if (!n) alert('没有到点的提醒。到点后打开页面就会弹。'); });
     const be = el('btnExport'); if (be) be.addEventListener('click', exportJSON);
+    const bi2 = el('btnIcs'); if (bi2) bi2.addEventListener('click', exportICS);
     const bi = el('btnImport'); if (bi) bi.addEventListener('click', function () { el('fileImport').click(); });
     const fi = el('fileImport'); if (fi) fi.addEventListener('change', importJSON);
     const br = el('btnReset'); if (br) br.addEventListener('click', function () { if (confirm('恢复成最初的 5 条示例？自己加的会删掉。')) { db = JSON.parse(JSON.stringify(SEED)); save(); selId = null; render(); } });
@@ -594,6 +596,40 @@ dialog::backdrop { background: rgba(20, 24, 26, .38); }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = 'subscriptions-' + new Date().toISOString().slice(0, 10) + '.json';
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function exportICS() {
+    const subs = sorted();
+    if (!subs.length) { alert('还没有订阅'); return; }
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//subs-desk//zh//', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+    subs.forEach(function (s) {
+      const d = dueDate(s);
+      const ymd = d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate());
+      const end = new Date(d.getTime() + DAY);
+      const ymdEnd = end.getFullYear() + pad2(end.getMonth() + 1) + pad2(end.getDate());
+      const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+      lines.push('BEGIN:VEVENT');
+      lines.push('UID:' + s.id + '@subs-desk');
+      lines.push('DTSTAMP:' + stamp);
+      lines.push('DTSTART;VALUE=DATE:' + ymd);
+      lines.push('DTEND;VALUE=DATE:' + ymdEnd);
+      lines.push('SUMMARY:' + s.name + ' 到期' + (s.note ? '（' + s.note + '）' : ''));
+      lines.push('DESCRIPTION:到期日 ' + s.due + (s.time ? ' ' + s.time : '') + '，提前 ' + s.lead + ' 天提醒。');
+      lines.push('TRANSP:TRANSPARENT');
+      lines.push('BEGIN:VALARM');
+      lines.push('TRIGGER:-P' + s.lead + 'D');
+      lines.push('ACTION:DISPLAY');
+      lines.push('DESCRIPTION:' + s.name + ' 还有 ' + s.lead + ' 天到期');
+      lines.push('END:VALARM');
+      lines.push('END:VEVENT');
+    });
+    lines.push('END:VCALENDAR');
+    const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'subscriptions-' + new Date().toISOString().slice(0, 10) + '.ics';
     a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   }
