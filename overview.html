@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="desktop">
+<title>总览 · 订阅台</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<style>
+.content { flex: 1; overflow: auto; padding: var(--space-4) var(--space-5); display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: min-content; gap: var(--space-4); align-content: start; }
+.kpi { grid-column: span 3; padding: var(--space-4); display: flex; flex-direction: column; gap: 6px; }
+.kpi .lb { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+.kpi .v { font-size: var(--fs-xl); font-weight: 600; line-height: 1.15; letter-spacing: -.02em; white-space: nowrap; }
+.kpi .v small { font-size: var(--fs-lg); font-weight: 500; margin-left: 2px; }
+.kpi .v .sm, .kpi .v.sm { font-size: 20px; letter-spacing: -.01em; }
+.kpi .d { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--fs-sm); white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.kpi .d .tag { height: 18px; padding: 0 4px; gap: 1px; flex: none; }
+.cd { grid-column: span 5; }
+.tl-card { grid-column: span 7; display: flex; flex-direction: column; }
+.rule { grid-column: span 5; }
+.recent { grid-column: span 7; }
+
+.cd-body { display: flex; align-items: center; gap: var(--space-5); padding: 4px var(--space-4) var(--space-4); }
+.ring { position: relative; width: 152px; height: 152px; flex: none; }
+.ring svg { width: 152px; height: 152px; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 14; }
+.ring .c { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.ring .c b { font-size: var(--fs-xl); font-weight: 600; letter-spacing: -.02em; line-height: 1; }
+.ring .c span { font-size: var(--fs-sm); color: var(--muted); }
+.cd-info { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.cd-info b { font-size: var(--fs-lg); font-weight: 600; }
+.cd-info .row { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--fs-sm); white-space: nowrap; }
+.cd-info .note { color: var(--muted); font-size: var(--fs-sm); line-height: 1.5; }
+
+.tl { position: relative; flex: 1; min-height: 196px; margin: 8px var(--space-4) var(--space-3) var(--space-4); }
+.tl-line { position: absolute; left: 0; right: 0; top: 96px; height: 1px; background: var(--line); }
+.tl-line::after { content: ""; position: absolute; left: 0; right: 0; top: -3px; height: 7px; background: linear-gradient(90deg, var(--primary-soft), transparent 60%); }
+.tl-tick { position: absolute; top: 96px; font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; }
+.tl-tick::before { content: ""; position: absolute; left: 0; top: 0; width: 1px; height: 6px; background: var(--line); }
+.tl-tick span { position: absolute; top: 76px; left: 0; }
+.tl-tick.today { color: var(--text); }
+.tl-tick.today::before { background: var(--muted); }
+.tl-p { position: absolute; top: 96px; }
+.tl-d { position: absolute; left: 0; top: 0; width: 11px; height: 11px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 0 3px var(--surface), 0 0 0 4px var(--line); transform: translate(-5px, -6px); }
+.tl-p.now .tl-d { background: var(--cat-image); box-shadow: 0 0 0 3px var(--surface), 0 0 0 4px var(--cat-image); }
+.tl-lb { position: absolute; width: 148px; display: flex; flex-direction: column; gap: 1px; }
+.tl-lb.up { bottom: 18px; left: -74px; text-align: center; }
+.tl-lb.down { top: 18px; left: -74px; text-align: center; }
+.tl-lb.right { left: auto; right: -6px; text-align: right; align-items: flex-end; }
+.tl-lb b { font-weight: 600; white-space: nowrap; }
+.tl-lb span { color: var(--muted); font-size: var(--fs-sm); white-space: nowrap; }
+.tl-lb em { font-style: normal; font-size: var(--fs-sm); color: var(--primary); font-weight: 500; white-space: nowrap; }
+.tl-note { display: flex; align-items: center; gap: 6px; margin: 0 var(--space-4) var(--space-3); padding-top: var(--space-3); border-top: 1px dashed var(--line); color: var(--muted); font-size: var(--fs-sm); white-space: nowrap; }
+.tl-note b { color: var(--text); font-weight: 500; }
+.tl-note .num { color: var(--muted); }
+
+.rule-body { padding: 0 var(--space-4) var(--space-3); }
+.rule-row { display: flex; align-items: center; gap: var(--space-2); height: 34px; border-top: 1px solid var(--line); white-space: nowrap; }
+.rule-row:first-child { border-top: 0; }
+.rule-row .k { color: var(--muted); width: 72px; flex: none; }
+.rule-row .v { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.rule-row .tag { margin-left: auto; flex: none; }
+.rule-note { margin: 0; padding: 0 var(--space-4) var(--space-3); color: var(--muted); font-size: var(--fs-sm); white-space: nowrap; }
+
+.rlist { border-top: 1px solid var(--line); }
+.r { display: grid; grid-template-columns: 76px minmax(0, 1fr) 128px 48px; align-items: center; gap: var(--space-3); height: 40px; padding: 0 var(--space-4); border-bottom: 1px solid var(--line); transition: background .15s var(--ease); }
+.r:last-child { border-bottom: 0; }
+.r:hover { background: var(--hover); }
+.r .when { display: flex; gap: 6px; white-space: nowrap; align-items: center; }
+.r .svc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.r .due { color: var(--muted); white-space: nowrap; }
+.r .st { display: flex; justify-content: flex-end; }
+@media (max-width: 1200px) {
+  .kpi { grid-column: span 6; }
+  .cd, .tl-card, .rule, .recent { grid-column: span 12; }
+}
+
+@media (max-width: 720px) {
+  .win { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+  .side { flex-direction: row; align-items: center; gap: 2px; padding: 40px 12px 10px; border-right: 0; border-bottom: 1px solid var(--side-line); overflow-x: auto; overflow-y: hidden; }
+  .brand { padding: 0; margin: 0 6px 0 0; height: 28px; flex: none; }
+  .brand .book, .side h3, .acct, .net, .side-foot { display: none; }
+  .nav { flex-direction: row; gap: 2px; flex: none; }
+  .nav a, .nav span.item { height: 28px; padding: 0 8px; gap: 6px; }
+  .nav .flag, .nav .count { display: none; }
+  .toolbar { height: auto; min-height: 52px; padding: 10px 12px; gap: 8px; }
+  .toolbar h1 { font-size: var(--fs-lg); }
+  .toolbar .sub { font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; }
+  .search, .toolbar .btn kbd, .toolbar .ib { display: none; }
+  .btn { height: 30px; }
+}
+
+@media (max-width: 720px) {
+  html, body { height: auto; overflow: auto; }
+  .win { grid-template-columns: 1fr; grid-template-rows: auto auto; height: auto; min-height: 100vh; }
+  .side { position: sticky; top: 0; z-index: 5; flex-direction: row; align-items: center; gap: 2px; padding: 40px 12px 10px; border-right: 0; border-bottom: 1px solid var(--side-line); overflow-x: auto; overflow-y: hidden; }
+  .brand { padding: 0; margin: 0 6px 0 0; height: 28px; flex: none; }
+  .brand .book, .side h3, .acct, .net, .side-foot, .side div.nav { display: none; }
+  .nav { flex-direction: row; gap: 2px; flex: none; }
+  .nav a, .nav span.item { height: 28px; padding: 0 8px; gap: 6px; }
+  .nav .flag, .nav .count { display: none; }
+  .main { height: auto; }
+  .toolbar { height: auto; min-height: 52px; padding: 10px 12px; gap: 8px; }
+  .toolbar h1 { font-size: var(--fs-lg); }
+  .toolbar .sub { font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; }
+  .search, .toolbar .btn kbd, .toolbar .ib { display: none; }
+  .btn { height: 30px; }
+}
+@media (max-width: 720px) {
+  .content { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: min-content; gap: 12px; padding: 12px; overflow: visible; align-content: start; }
+  .kpi { grid-column: span 1; padding: 12px; gap: 4px; }
+  .kpi .d { white-space: normal; overflow: visible; }
+  .hide-sm { display: none; }
+  .kpi .v { font-size: 24px; }
+  .cd, .tl-card, .rule, .recent { grid-column: span 2; }
+  .cd-body { flex-direction: column; align-items: flex-start; gap: 12px; padding: 4px 12px 12px; }
+  .ring, .ring svg { width: 124px; height: 124px; }
+  .ring .c b { font-size: 24px; }
+  .card-h { padding: 0 12px; height: 40px; }
+  .tl { display: flex; flex-direction: column; gap: 12px; min-height: 0; margin: 4px 12px 12px; }
+  .tl-line, .tl-tick { display: none; }
+  .tl-p { position: static; display: flex; align-items: center; gap: 10px; }
+  .tl-d { position: static; transform: none; box-shadow: none; width: 8px; height: 8px; }
+  .tl-p.now .tl-d { box-shadow: 0 0 0 3px var(--warn-soft); }
+  .tl-lb, .tl-lb.up, .tl-lb.down, .tl-lb.right { position: static; width: auto; display: flex; flex-direction: row; align-items: baseline; gap: 8px; text-align: left; }
+  .tl-lb b { flex: none; }
+  .tl-note { flex-wrap: wrap; row-gap: 4px; margin: 0 12px 12px; }
+  .rule-body { padding: 0 12px 8px; }
+  .rule-note { padding: 0 12px 12px; white-space: normal; }
+  .r { grid-template-columns: 68px minmax(0, 1fr) auto; height: 44px; padding: 0 12px; }
+  .r .st { display: none; }
+  .r .due { text-align: right; }
+}
+
+</style>
+</head>
+<body>
+<div class="win">
+  <aside class="side" aria-label="侧栏">
+    <div class="brand"><span class="logo"><svg class="i" aria-hidden="true"><use href="icons.svg#bell"></use></svg></span><b>订阅台</b><span class="book">个人<svg class="i" style="width:12px;height:12px" aria-hidden="true"><use href="icons.svg#down"></use></svg></span></div>
+    <nav class="nav" aria-label="主导航">
+      <a href="overview.html" class="on"><svg class="i" aria-hidden="true"><use href="icons.svg#overview"></use></svg>总览</a>
+      <a href="entries.html" class=""><svg class="i" aria-hidden="true"><use href="icons.svg#list"></use></svg>订阅<span class="count num">5</span></a>
+      <span class="item"><svg class="i" aria-hidden="true"><use href="icons.svg#bell"></use></svg>提醒<span class="flag"><i class="dot" style="background:var(--danger);width:6px;height:6px"></i>1 项 10 天内</span></span>
+      <span class="item"><svg class="i" aria-hidden="true"><use href="icons.svg#gear"></use></svg>设置</span>
+    </nav>
+    <h3>提醒渠道</h3>
+    <div class="acct"><svg class="i" aria-hidden="true"><use href="icons.svg#overview"></use></svg>桌面通知<span class="num">已开</span></div>
+    <div class="acct"><svg class="i" aria-hidden="true"><use href="icons.svg#receipt"></use></svg>邮件<span class="num">已开</span></div>
+    <div class="acct"><svg class="i" aria-hidden="true"><use href="icons.svg#people"></use></svg>手机<span class="num">未设</span></div>
+    <div class="net"><span>提醒覆盖</span><b class="num">5 / 5</b></div>
+    <h3>按到期</h3>
+    <div class="nav">
+      <span class="item"><i class="dot" style="background:var(--danger)"></i>10 天内<span class="count num">1</span></span>
+      <span class="item"><i class="dot" style="background:var(--cat-image)"></i>30 天内<span class="count num">2</span></span>
+      <span class="item"><i class="dot" style="background:var(--cat-chat)"></i>以后<span class="count num">3</span></span>
+    </div>
+    <div class="side-foot"><i class="ok"></i>每天 9:00 检查一次<span class="gear" title="设置"><svg class="i" aria-hidden="true"><use href="icons.svg#gear"></use></svg></span></div>
+  </aside>
+  <div class="main">
+    <header class="toolbar">
+      <h1>总览</h1>
+      <span class="sub">5 项订阅</span>
+      <div class="spacer"></div>
+      <div class="search"><svg class="i" aria-hidden="true"><use href="icons.svg#search"></use></svg><span>搜索服务</span><kbd>⌘F</kbd></div>
+      <button class="btn primary"><svg class="i" aria-hidden="true"><use href="icons.svg#plus"></use></svg>新增订阅<kbd>⌘N</kbd></button>
+    </header>
+    <main class="content">
+      <section class="card kpi">
+        <span class="lb">最近到期</span>
+        <span class="v num">8<small>天</small></span>
+        <span class="d"><span class="tag warn">Grokbot</span>12 月 4 日 周五</span>
+      </section>
+      <section class="card kpi">
+        <span class="lb">12 月到期</span>
+        <span class="v num">2<small>项</small></span>
+        <span class="d">Grokbot、豆包工作</span>
+      </section>
+      <section class="card kpi">
+        <span class="lb">已记录</span>
+        <span class="v num">5<small>项</small></span>
+        <span class="d">全部开启提醒<span class="hide-sm"> · 11 月 26 日录入</span></span>
+      </section>
+      <section class="card kpi">
+        <span class="lb">提醒</span>
+        <span class="v sm">提前 3 天</span>
+        <span class="d"><span class="tag good">已开</span>每天 9:00<span class="hide-sm"> · 桌面通知</span></span>
+      </section>
+
+      <section class="card cd">
+        <div class="card-h"><h2>最近到期</h2><span class="muted">按剩余天数</span></div>
+        <div class="cd-body">
+          <div class="ring"><svg viewBox="0 0 152 152" role="img" aria-label="Grokbot 还有 8 天到期"><circle cx="76" cy="76" r="62" stroke="var(--track)"/><circle cx="76" cy="76" r="62" stroke="var(--cat-image)" stroke-dasharray="284.2 105.4" stroke-dashoffset="0"/></svg><div class="c"><b class="num">8 天</b><span>距到期</span></div></div>
+          <div class="cd-info">
+            <b>Grokbot</b>
+            <span class="row"><svg class="i" style="width:14px;height:14px;color:var(--muted)" aria-hidden="true"><use href="icons.svg#calendar"></use></svg>2026 年 12 月 4 日 周五</span>
+            <span class="row"><svg class="i" style="width:14px;height:14px;color:var(--muted)" aria-hidden="true"><use href="icons.svg#bell"></use></svg>12 月 1 日 09:00 提醒</span>
+            <span class="note">12 月 1 日 09:00 提前提醒，到期当天 09:00 再提醒一次。</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card tl-card">
+        <div class="card-h"><h2>到期时间轴</h2><span class="muted">2026 年 11 月 – 2027 年 1 月</span><span class="seg" style="margin-left:auto"><span class="on">60 天</span><span>90 天</span></span></div>
+        <div class="tl" role="img" aria-label="到期时间轴：今天 11 月 26 日；Grokbot 12 月 4 日，还有 8 天；豆包工作 12 月 8 日 09:55，还有 12 天；Gemini 2027 年 1 月 25 日，还有 60 天">
+          <div class="tl-line"></div>
+          <div class="tl-tick today" style="left:0"><span>今天 11/26</span></div>
+          <div class="tl-tick" style="left:60%"><span>1/1</span></div>
+          <div class="tl-p now" style="left:13.3%"><i class="tl-d"></i><div class="tl-lb up"><b>Grokbot</b><span class="num">12 月 4 日</span><em>8 天</em></div></div>
+          <div class="tl-p" style="left:20%"><i class="tl-d"></i><div class="tl-lb down"><b>豆包工作</b><span class="num">12 月 8 日 09:55</span><em>12 天</em></div></div>
+          <div class="tl-p" style="left:97%"><i class="tl-d"></i><div class="tl-lb up right"><b>Gemini</b><span class="num">2027 年 1 月 25 日</span><em>60 天</em></div></div>
+        </div>
+        <div class="tl-note"><span>更远 2 项</span><b>哔哩哔哩大会员</b><span class="num">2027-12-07 · 376 天</span><span style="color:var(--muted);margin:0 2px">·</span><b>网易云音乐</b><span class="num">2029-03-20 · 845 天</span></div>
+      </section>
+
+      <section class="card rule">
+        <div class="card-h"><h2>提醒规则</h2><span class="tag good">已开</span></div>
+        <div class="rule-body">
+          <div class="rule-row"><span class="k">提前</span><span class="v">到期前 3 天</span></div>
+          <div class="rule-row"><span class="k">时间</span><span class="v">每天 09:00 检查</span></div>
+          <div class="rule-row"><span class="k">渠道</span><span class="v">桌面通知 + 邮件</span></div>
+          <div class="rule-row"><span class="k">重复</span><span class="v">提前 3 天、当天各一次</span></div>
+        </div>
+        <p class="rule-note">豆包工作 12 月 8 日 09:55 到期，12 月 5 日 09:00 提醒</p>
+      </section>
+
+      <section class="card recent">
+        <div class="card-h"><h2>接下来到期</h2><span class="muted">共 5 项</span><a class="more" href="entries.html">全部订阅<svg class="i" style="width:14px;height:14px" aria-hidden="true"><use href="icons.svg#right"></use></svg></a></div>
+        <div class="rlist"><a class="r" href="entries.html"><span class="when"><span class="tag warn">8 天</span></span><span class="svc">Grokbot</span><span class="due num">12 月 4 日 周五</span><span class="st"><span class="tag good">已开</span></span></a><a class="r" href="entries.html"><span class="when"><span>12 天</span></span><span class="svc">豆包工作</span><span class="due num">12 月 8 日 周二</span><span class="st"><span class="tag good">已开</span></span></a><a class="r" href="entries.html"><span class="when"><span>60 天</span></span><span class="svc">Gemini</span><span class="due num">2027 年 1 月 25 日</span><span class="st"><span class="tag good">已开</span></span></a><a class="r" href="entries.html"><span class="when"><span class="more-lb">还有 2 项</span></span><span class="svc muted" style="font-weight:400">哔哩哔哩大会员、网易云音乐</span><span class="due" style="color:var(--link)">查看全部</span><span class="st"><svg class="i" style="width:14px;height:14px;color:var(--muted)" aria-hidden="true"><use href="icons.svg#right"></use></svg></span></a></div>
+      </section>
+    </main>
+  </div>
+</div>
+</body>
+</html>

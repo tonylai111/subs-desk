@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="desktop">
+<title>订阅 · 订阅台</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<style>
+.main { display: grid; grid-template-columns: minmax(0, 1fr) 344px; grid-template-rows: 52px 44px minmax(0, 1fr) auto; }
+.main > .toolbar { grid-column: 1 / -1; grid-row: 1; }
+.filters { grid-column: 1 / -1; grid-row: 2; display: flex; align-items: center; gap: var(--space-2); height: 44px; padding: 0 var(--space-4); border-bottom: 1px solid var(--line); background: var(--surface); flex-wrap: nowrap; overflow: hidden; }
+.seg { display: inline-flex; padding: 3px; border-radius: var(--radius-sm); background: var(--bg); flex: none; }
+.seg > span { height: 24px; padding: 0 10px; border-radius: var(--radius-xs); display: inline-flex; align-items: center; gap: 6px; color: var(--muted); white-space: nowrap; }
+.seg > span.on { background: var(--surface); color: var(--text); font-weight: 500; box-shadow: var(--shadow); }
+.chip { height: 28px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); white-space: nowrap; flex: none; transition: background .15s var(--ease); }
+.chip:hover { background: var(--hover); }
+.chip.on { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
+.chip.set { border-color: var(--line); color: var(--text); }
+.chip svg { color: var(--muted); }
+.chip.on svg { color: var(--primary); }
+.filters .sp { flex: 1; }
+.filters .sum { display: flex; gap: var(--space-4); color: var(--muted); white-space: nowrap; }
+.filters .sum b { color: var(--text); font-weight: 600; }
+
+.split { grid-column: 1; grid-row: 3; min-width: 0; overflow: auto; display: flex; flex-direction: column; background: var(--surface); border-right: 1px solid var(--line); }
+.th { position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: 16px 54px minmax(0, 1fr) 152px 132px 56px; align-items: center; gap: var(--space-3); height: 32px; padding: 0 var(--space-4); border-bottom: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: var(--fs-sm); white-space: nowrap; }
+.th .r { text-align: right; }
+.g { display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 var(--space-4); background: var(--bg); border-bottom: 1px solid var(--line); color: var(--muted); font-size: var(--fs-sm); white-space: nowrap; }
+.g .tot::before { content: ""; display: inline-block; width: 0; }
+.tr { display: grid; grid-template-columns: 16px 54px minmax(0, 1fr) 152px 132px 56px; align-items: center; gap: var(--space-3); height: 44px; padding: 0 var(--space-4); border-bottom: 1px solid var(--line); position: relative; transition: background .15s var(--ease); }
+.tr:hover { background: var(--hover); }
+.tr.sel { background: var(--primary-soft); }
+.tr.sel::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--primary); }
+.chk { width: 15px; height: 15px; border-radius: var(--radius-xs); border: 1.5px solid var(--line); background: var(--surface); display: grid; place-items: center; }
+.chk.on { background: var(--primary); border-color: var(--primary); color: var(--on); }
+.left { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.left.urgent { color: var(--danger); font-weight: 500; }
+.svc { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.svc b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.when { color: var(--muted); white-space: nowrap; }
+.when .num { color: var(--text); }
+.remind { display: flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--muted); }
+.remind .num { color: var(--text); }
+.st { display: flex; justify-content: flex-end; }
+
+.detail { grid-column: 2; grid-row: 3; display: flex; flex-direction: column; overflow: auto; background: var(--surface); border-left: 0; }
+.sched { margin-top: auto; display: flex; align-items: center; gap: var(--space-4); padding: var(--space-3) var(--space-4); background: var(--bg); border-top: 1px solid var(--line); white-space: nowrap; overflow: hidden; }
+.sched .lb { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--fs-sm); flex: none; }
+.sched .it { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--fs-sm); min-width: 0; }
+.sched .it b { color: var(--text); font-weight: 500; white-space: nowrap; }
+.sched .it .num { color: var(--text); }
+.d-h { display: flex; align-items: center; gap: var(--space-2); height: 44px; padding: 0 var(--space-4); border-bottom: 1px solid var(--line); white-space: nowrap; }
+.d-h .tag { font-size: var(--fs-sm); }
+.d-h .acts { margin-left: auto; display: flex; gap: 2px; }
+.d-top { padding: var(--space-4) var(--space-4) var(--space-3); display: flex; flex-direction: column; gap: 2px; }
+.d-top .amt { font-size: 32px; font-weight: 600; letter-spacing: -.03em; line-height: 1.1; white-space: nowrap; }
+.d-top .amt small { font-size: var(--fs-lg); font-weight: 500; margin-left: 2px; }
+.d-top h2 { margin: 2px 0 0; font-size: var(--fs-lg); font-weight: 600; }
+.d-top p { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
+.fields { margin: 0; padding: 0 var(--space-4) var(--space-3); display: flex; flex-direction: column; }
+.fields .f { display: flex; align-items: center; gap: var(--space-2); height: 32px; border-top: 1px solid var(--line); white-space: nowrap; }
+.fields .f:first-child { border-top: 0; }
+.fields .k { color: var(--muted); width: 56px; flex: none; }
+.fields .v { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.fields .v .tag { margin-left: 6px; }
+.split-box { margin: 0 var(--space-4) var(--space-3); padding: var(--space-3); border-radius: var(--radius); background: var(--bg); }
+.split-box .sh { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--fs-sm); margin-bottom: 2px; }
+.split-box .sh b { color: var(--text); font-weight: 500; }
+.split-box .sb { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); white-space: nowrap; }
+.split-box .sb .big { font-size: var(--fs-lg); font-weight: 600; }
+.split-box .sb .r { color: var(--muted); font-size: var(--fs-sm); }
+.steps { display: flex; flex-direction: column; gap: 0; }
+.step { display: flex; align-items: flex-start; gap: 10px; position: relative; padding-bottom: var(--space-3); }
+.step:last-child { padding-bottom: 0; }
+.step::before { content: ""; position: absolute; left: 4px; top: 12px; bottom: 0; width: 1px; background: var(--line); }
+.step:last-child::before { display: none; }
+.step i { width: 9px; height: 9px; border-radius: 50%; background: var(--surface); border: 1.5px solid var(--line); flex: none; margin-top: 5px; z-index: 1; }
+.step.done i { background: var(--accent); border-color: var(--accent); }
+.step.now i { background: var(--surface); border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+.step .st-t { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.step .st-t b { font-weight: 500; }
+.step .st-t span { color: var(--muted); font-size: var(--fs-sm); }
+.receipt { margin: 0 var(--space-4) var(--space-3); padding: var(--space-3); border: 1px dashed var(--line); border-radius: var(--radius); display: flex; align-items: center; gap: var(--space-3); }
+.receipt .doc { width: 34px; height: 34px; border-radius: var(--radius-sm); border: 1px solid var(--line); display: grid; place-items: center; color: var(--muted); flex: none; }
+.receipt .rt { min-width: 0; }
+.receipt .rt b { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.receipt .rt span { color: var(--muted); font-size: var(--fs-sm); white-space: nowrap; }
+.receipt a { margin-left: auto; color: var(--link); font-size: var(--fs-sm); white-space: nowrap; }
+@supports (margin-left: auto) { .receipt .rt { flex: 1; } }
+
+.d-foot { margin-top: auto; display: flex; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-top: 1px solid var(--line); }
+.d-foot .btn { flex: 1; justify-content: center; }
+.d-foot .ib { margin-left: -4px; }
+.d-foot .btn.only { flex: none; }
+
+.statusbar { position: static; grid-column: 1 / -1; grid-row: 4; }
+@media (max-width: 1100px) {
+  .main { grid-template-columns: minmax(0, 1fr); }
+  .detail { display: none; }
+  .statusbar { grid-column: 1; }
+}
+
+@media (max-width: 720px) {
+  .win { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+  .side { flex-direction: row; align-items: center; gap: 2px; padding: 40px 12px 10px; border-right: 0; border-bottom: 1px solid var(--side-line); overflow-x: auto; overflow-y: hidden; }
+  .brand { padding: 0; margin: 0 6px 0 0; height: 28px; flex: none; }
+  .brand .book, .side h3, .acct, .net, .side-foot { display: none; }
+  .nav { flex-direction: row; gap: 2px; flex: none; }
+  .nav a, .nav span.item { height: 28px; padding: 0 8px; gap: 6px; }
+  .nav .flag, .nav .count { display: none; }
+  .toolbar { height: auto; min-height: 52px; padding: 10px 12px; gap: 8px; }
+  .toolbar h1 { font-size: var(--fs-lg); }
+  .toolbar .sub { font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; }
+  .search, .toolbar .btn kbd, .toolbar .ib { display: none; }
+  .btn { height: 30px; }
+}
+
+@media (max-width: 720px) {
+  html, body { height: auto; overflow: auto; }
+  .win { grid-template-columns: 1fr; grid-template-rows: auto auto; height: auto; min-height: 100vh; }
+  .side { position: sticky; top: 0; z-index: 5; flex-direction: row; align-items: center; gap: 2px; padding: 40px 12px 10px; border-right: 0; border-bottom: 1px solid var(--side-line); overflow-x: auto; overflow-y: hidden; }
+  .brand { padding: 0; margin: 0 6px 0 0; height: 28px; flex: none; }
+  .brand .book, .side h3, .acct, .net, .side-foot, .side div.nav { display: none; }
+  .nav { flex-direction: row; gap: 2px; flex: none; }
+  .nav a, .nav span.item { height: 28px; padding: 0 8px; gap: 6px; }
+  .nav .flag, .nav .count { display: none; }
+  .main { height: auto; }
+  .toolbar { height: auto; min-height: 52px; padding: 10px 12px; gap: 8px; }
+  .toolbar h1 { font-size: var(--fs-lg); }
+  .toolbar .sub { font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; }
+  .search, .toolbar .btn kbd, .toolbar .ib { display: none; }
+  .btn { height: 30px; }
+}
+@media (max-width: 720px) {
+  .main { display: flex; flex-direction: column; height: auto; }
+  .filters { overflow-x: auto; overflow-y: hidden; padding: 0 12px; gap: 8px; }
+  .filters .sum { display: none; }
+  .split { flex: none; border-right: 0; overflow: visible; }
+  .th { display: none; }
+  .tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "svc left" "when remind"; gap: 4px 10px; height: auto; padding: 10px 12px; align-items: center; }
+  .tr > span:first-child { display: none; }
+  .tr > .left { grid-area: left; justify-self: end; font-size: var(--fs-sm); }
+  .tr > .svc { grid-area: svc; }
+  .tr > .when { grid-area: when; font-size: var(--fs-sm); }
+  .tr > .remind { grid-area: remind; justify-self: end; font-size: var(--fs-sm); }
+  .tr > .st { display: none; }
+  .g { height: 30px; padding: 0 12px; }
+  .filters .chip.sub { display: none; }
+  .sched { flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px 12px; }
+  .sched .it { font-size: var(--fs-sm); }
+  .detail { border-left: 0; border-top: 1px solid var(--line); overflow: visible; }
+  .statusbar { position: static; padding: 0 12px; gap: 12px; overflow: hidden; }
+}
+
+</style>
+</head>
+<body>
+<div class="win">
+  <aside class="side" aria-label="侧栏">
+    <div class="brand"><span class="logo"><svg class="i" aria-hidden="true"><use href="icons.svg#bell"></use></svg></span><b>订阅台</b><span class="book">个人<svg class="i" style="width:12px;height:12px" aria-hidden="true"><use href="icons.svg#down"></use></svg></span></div>
+    <nav class="nav" aria-label="主导航">
+      <a href="overview.html"><svg class="i" aria-hidden="true"><use href="icons.svg#overview"></use></svg>总览</a>
+      <a href="entries.html" class="on"><svg class="i" aria-hidden="true"><use href="icons.svg#list"></use></svg>订阅<span class="count num">5</span></a>
+      <span class="item"><svg class="i" aria-hidden="true"><use href="icons.svg#bell"></use></svg>提醒<span class="flag"><i class="dot" style="background:var(--danger);width:6px;height:6px"></i>1 项 10 天内</span></span>
+      <span class="item"><svg class="i" aria-hidden="true"><use href="icons.svg#gear"></use></svg>设置</span>
+    </nav>
+    <h3>提醒渠道</h3>
+    <div class="acct"><svg class="i" aria-hidden="true"><use href="icons.svg#overview"></use></svg>桌面通知<span class="num">已开</span></div>
+    <div class="acct"><svg class="i" aria-hidden="true"><use href="icons.svg#receipt"></use></svg>邮件<span class="num">已开</span></div>
+    <div class="acct"><svg class="i" aria-hidden="true"><use href="icons.svg#people"></use></svg>手机<span class="num">未设</span></div>
+    <div class="net"><span>提醒覆盖</span><b class="num">5 / 5</b></div>
+    <h3>按到期</h3>
+    <div class="nav">
+      <span class="item"><i class="dot" style="background:var(--danger)"></i>10 天内<span class="count num">1</span></span>
+      <span class="item"><i class="dot" style="background:var(--cat-image)"></i>30 天内<span class="count num">2</span></span>
+      <span class="item"><i class="dot" style="background:var(--cat-chat)"></i>以后<span class="count num">3</span></span>
+    </div>
+    <div class="side-foot"><i class="ok"></i>每天 9:00 检查一次<span class="gear" title="设置"><svg class="i" aria-hidden="true"><use href="icons.svg#gear"></use></svg></span></div>
+  </aside>
+  <div class="main">
+    <header class="toolbar">
+      <h1>订阅</h1>
+      <span class="sub">5 项 · 最近 12 月 4 日到期</span>
+      <div class="spacer"></div>
+      <div class="search"><svg class="i" aria-hidden="true"><use href="icons.svg#search"></use></svg><span>搜索服务</span><kbd>⌘F</kbd></div>
+      <button class="ib" title="列设置"><svg class="i" aria-hidden="true"><use href="icons.svg#columns"></use></svg></button>
+      <button class="btn primary"><svg class="i" aria-hidden="true"><use href="icons.svg#plus"></use></svg>新增订阅<kbd>⌘N</kbd></button>
+    </header>
+
+    <div class="filters">
+      <span class="seg"><span class="on">全部 <b class="num">5</b></span><span>12 月</span><span>以后</span></span>
+      <span class="chip"><svg class="i" style="width:14px;height:14px" aria-hidden="true"><use href="icons.svg#calendar"></use></svg>到期 未来 90 天</span>
+      <span class="chip on"><svg class="i" style="width:14px;height:14px" aria-hidden="true"><use href="icons.svg#bell"></use></svg>提前 3 天提醒</span>
+      <span class="chip set sub">状态 已开</span>
+      <span class="sp"></span>
+      <span class="sum"><span>最近到期 <b class="num">8 天</b></span></span>
+    </div>
+
+    <div class="split">
+      <div class="th"><span><span class="chk"></span></span><span>剩余</span><span>服务</span><span>到期时间</span><span>提醒</span><span class="r">状态</span></div>
+
+      <div class="g"><span>2026 年 12 月</span><span class="tot num">2 项</span></div>
+      <a class="tr sel" href="entries.html" aria-current="true">
+        <span><span class="chk on"><svg class="i" style="width:10px;height:10px" aria-hidden="true"><use href="icons.svg#check"></use></svg></span></span>
+        <span class="left urgent"><i class="dot" style="background:var(--cat-image)"></i>8 天</span>
+        <span class="svc"><b>Grokbot</b></span>
+        <span class="when">12-04 周五</span>
+        <span class="remind"><svg class="i" style="width:14px;height:14px" aria-hidden="true"><use href="icons.svg#bell"></use></svg><span class="num">12-01 09:00</span></span>
+        <span class="st"><span class="tag good">已开</span></span>
+      </a>
+      <a class="tr" href="entries.html">
+        <span><span class="chk"></span></span>
+        <span class="left"><i class="dot" style="background:var(--cat-chat)"></i>12 天</span>
+        <span class="svc"><b>豆包工作</b></span>
+        <span class="when">12-08 周二 <span class="num">09:55</span></span>
+        <span class="remind"><svg class="i" style="width:14px;height:14px" aria-hidden="true"><use href="icons.svg#bell"></use></svg><span class="num">12-05 09:00</span></span>
+        <span class="st"><span class="tag good">已开</span></span>
+      </a>
+
+      <div class="g"><span>2027 年 1 月</span><span class="tot num">1 项</span></div>
+      <a class="tr" href="entries.html">
+        <span><span class="chk"></span></span>
+        <span class="left"><i class="dot" style="background:var(--primary)"></i>60 天</span>
+        <span class="svc"><b>Gemini</b></span>
+        <span class="when">01-25 周一</span>
+        <span class="remind"><svg class="i" style="width:14px;height:14px" aria-hidden="true"><use href="icons.svg#bell"></use></svg><span class="num">01-22 09:00</span></span>
+        <span class="st"><span class="tag good">已开</span></span>
+      </a>
+
+      <div class="g"><span>2027 年 12 月</span><span class="tot num">1 项</span></div>
+      <a class="tr" href="entries.html">
+        <span><span class="chk"></span></span>
+        <span class="left"><i class="dot" style="background:var(--cat-voice)"></i>376 天</span>
+        <span class="svc"><b>哔哩哔哩大会员</b></span>
+        <span class="when">12-07 周二</span>
+        <span class="remind"><svg class="i" style="width:14px;height:14px" aria-hidden="true"><use href="icons.svg#bell"></use></svg><span class="num">2027-12-04 09:00</span></span>
+        <span class="st"><span class="tag good">已开</span></span>
+      </a>
+
+      <div class="g"><span>2029 年 3 月</span><span class="tot num">1 项</span></div>
+      <a class="tr" href="entries.html">
+        <span><span class="chk"></span></span>
+        <span class="left"><i class="dot" style="background:var(--cat-code)"></i>845 天</span>
+        <span class="svc"><b>网易云音乐</b></span>
+        <span class="when">03-20 周二</span>
+        <span class="remind"><svg class="i" style="width:14px;height:14px" aria-hidden="true"><use href="icons.svg#bell"></use></svg><span class="num">2029-03-17 09:00</span></span>
+        <span class="st"><span class="tag good">已开</span></span>
+      </a>
+
+      <div class="g" style="justify-content:flex-start"><span>记满就自动按到期日排好，到期前 3 天提醒。</span></div>
+
+      <div class="sched"><span class="lb"><svg class="i" style="width:14px;height:14px" aria-hidden="true"><use href="icons.svg#bell"></use></svg>下次提醒 · 提前 3 天</span><span class="it"><span class="num">12-01 09:00</span><b>Grokbot</b></span><span class="it"><span class="num">12-05 09:00</span><b>豆包工作</b></span><span class="it"><span class="num">01-22 09:00</span><b>Gemini</b></span></div>
+    </div>
+
+    <aside class="detail" aria-label="详情">
+      <div class="d-h"><span class="tag">AI 助手</span><div class="acts"><button class="ib" title="编辑"><svg class="i" aria-hidden="true"><use href="icons.svg#pencil"></use></svg></button><button class="ib" title="更多"><svg class="i" aria-hidden="true"><use href="icons.svg#more"></use></svg></button></div></div>
+      <div class="d-top">
+        <span class="amt num">8<small>天后</small></span>
+        <h2>Grokbot</h2>
+        <p>2026 年 12 月 4 日 周五到期</p>
+      </div>
+      <div class="fields">
+        <div class="f"><span class="k">到期</span><span class="v num">2026-12-04 周五</span></div>
+        <div class="f"><span class="k">提醒</span><span class="v">提前 3 天<span class="tag good">已开</span></span></div>
+        <div class="f"><span class="k">渠道</span><span class="v">桌面通知 + 邮件</span></div>
+        <div class="f"><span class="k">记录</span><span class="v num">2026-11-26</span></div>
+        <div class="f"><span class="k">备注</span><span class="v muted">—</span></div>
+      </div>
+      <div class="split-box">
+        <div class="sh"><svg class="i" style="width:14px;height:14px" aria-hidden="true"><use href="icons.svg#bell"></use></svg><b>提醒时间线</b><span style="margin-left:auto">共 2 次</span></div>
+        <div class="steps">
+          <div class="step now"><i></i><div class="st-t"><b>第一次提醒</b><span class="num">12-01 09:00 · 还有 3 天</span></div></div>
+          <div class="step"><i></i><div class="st-t"><b>当天提醒</b><span class="num">12-04 09:00 · 到期当天</span></div></div>
+        </div>
+      </div>
+      <div class="receipt"><span class="doc"><svg class="i" aria-hidden="true"><use href="icons.svg#bell"></use></svg></span><span class="rt"><b>「Grokbot 还有 3 天到期」</b><span>12 月 1 日 09:00 发出</span></span></div>
+      <div class="d-foot"><button class="btn"><svg class="i" aria-hidden="true"><use href="icons.svg#pencil"></use></svg>编辑<kbd>⌘E</kbd></button><button class="btn"><svg class="i" aria-hidden="true"><use href="icons.svg#bell"></use></svg>改提醒</button><button class="ib" title="删除"><svg class="i" aria-hidden="true"><use href="icons.svg#trash"></use></svg></button></div>
+    </aside>
+
+    <div class="statusbar"><span>5 项订阅</span><span>已选 1 项 · Grokbot</span><span>按到期日升序</span><span class="ok"><i></i>提醒已开</span></div>
+  </div>
+</div>
+</body>
+</html>
