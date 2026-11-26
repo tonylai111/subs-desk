@@ -166,6 +166,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 dialog { border: 0; border-radius: 12px; padding: 0; width: min(440px, calc(100vw - 32px)); background: var(--surface); color: var(--text); box-shadow: 0 24px 60px rgba(20,24,26,.22); }
 button { cursor: pointer; }
 .ib { cursor: pointer; }
+.sheet-bg { display: none; }
 .content.fill { display: flex; flex-direction: column; align-content: normal; }
 .content.fill .subs { flex: 1; min-height: 420px; }
 dialog::backdrop { background: rgba(20, 24, 26, .38); }
@@ -224,7 +225,12 @@ dialog::backdrop { background: rgba(20, 24, 26, .38); }
   .rule-note { padding: 0 12px 12px; }
   .r { grid-template-columns: 68px minmax(0, 1fr) auto; height: 44px; padding: 0 12px; }
   .r .st { display: none; }
-  .subs { grid-template-columns: minmax(0, 1fr); }
+  .subs { grid-template-columns: minmax(0, 1fr); border-radius: 0; border: 0; box-shadow: none; }
+  .detail { position: fixed; left: 0; right: 0; bottom: 0; top: auto; max-height: 82vh; border: 0; border-radius: 16px 16px 0 0; box-shadow: 0 -8px 40px rgba(20,24,26,.22); transform: translateY(105%); transition: transform .22s var(--ease); z-index: 40; padding-bottom: env(safe-area-inset-bottom); }
+  .detail.open { transform: translateY(0); }
+  .detail:not(.open) { pointer-events: none; }
+  .sheet-bg { position: fixed; inset: 0; background: rgba(20,24,26,.34); z-index: 35; }
+  .detail .d-h { position: sticky; top: 0; background: var(--surface); z-index: 1; border-radius: 16px 16px 0 0; }
   .th { display: none; }
   .tr { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "svc left" "when remind"; gap: 4px 10px; height: auto; padding: 10px 12px; }
   .tr > .left { grid-area: left; justify-self: end; font-size: var(--fs-sm); }
@@ -309,6 +315,7 @@ dialog::backdrop { background: rgba(20, 24, 26, .38); }
   let db = load();
   let view = 'overview';
   let selId = null;
+  let sheetOpen = false;
   let filter = 'all';
   let q = '';
 
@@ -478,7 +485,7 @@ dialog::backdrop { background: rgba(20, 24, 26, .38); }
     let detail = '<aside class="detail"><div class="empty">选一项看详情</div></aside>';
     if (sel) {
       const n = dayDiff(sel);
-      detail = '<aside class="detail"><div class="d-h"><span class="tag">' + esc(sel.type) + '</span><div class="acts"><button class="ib" title="编辑" data-edit="' + sel.id + '"><svg class="i" aria-hidden="true"><use href="icons.svg#edit"></use></svg></button><button class="ib" title="删除" data-del="' + sel.id + '"><svg class="i" aria-hidden="true"><use href="icons.svg#trash"></use></svg></button></div></div>' +
+      detail = '<aside class="detail' + (sheetOpen ? ' open' : '') + '"><div class="d-h"><span class="tag">' + esc(sel.type) + '</span><div class="acts"><button class="ib" title="编辑" data-edit="' + sel.id + '"><svg class="i" aria-hidden="true"><use href="icons.svg#edit"></use></svg></button><button class="ib" title="删除" data-del="' + sel.id + '"><svg class="i" aria-hidden="true"><use href="icons.svg#trash"></use></svg></button><button class="ib" title="关闭" data-close><svg class="i" aria-hidden="true"><use href="icons.svg#x"></use></svg></button></div></div>' +
         '<div class="d-top"><span class="amt num">' + (n >= 0 ? n + '<small>天后</small>' : '<small>' + leftLabel(n) + '</small>') + '</span><h2>' + esc(sel.name) + '</h2><p>' + fmtLong(dueDate(sel)) + (sel.time ? ' ' + sel.time : '') + ' 到期</p></div>' +
         '<div class="fields"><div class="f"><span class="k">到期</span><span class="v num">' + sel.due + (sel.time ? ' ' + sel.time : '') + '</span></div>' +
         '<div class="f"><span class="k">提醒</span><span class="v">提前 ' + sel.lead + ' 天</span></div>' +
@@ -491,7 +498,7 @@ dialog::backdrop { background: rgba(20, 24, 26, .38); }
         '<div class="receipt"><span class="doc"><svg class="i" aria-hidden="true"><use href="icons.svg#bell"></use></svg></span><span class="rt"><b>「' + esc(sel.name) + ' ' + (sel.lead > 0 ? '还有 ' + sel.lead + ' 天到期' : '当天到期') + '」</b><span>' + fmtLong(reminderDate(sel)) + ' ' + hr() + ':00 发出</span></span></div>' +
         '<div class="d-foot"><button class="btn" data-edit="' + sel.id + '"><svg class="i" aria-hidden="true"><use href="icons.svg#edit"></use></svg>编辑</button><button class="btn" data-test="' + sel.id + '"><svg class="i" aria-hidden="true"><use href="icons.svg#bell"></use></svg>测试通知</button></div></aside>';
     }
-    return '<section class="subs"><div class="list"><div class="filters">' +
+    return (sheetOpen ? '<div class="sheet-bg" data-close></div>' : '') + '<section class="subs"><div class="list"><div class="filters">' +
       '<span class="seg"><button class="' + (filter === 'all' ? 'on' : '') + '" data-filter="all">全部 ' + subs.length + '</button><button class="' + (filter === 'month' ? 'on' : '') + '" data-filter="month">30 天内</button><button class="' + (filter === 'later' ? 'on' : '') + '" data-filter="later">更远</button></span>' +
       '<span class="sp"></span><span class="muted">' + list.length + ' 项</span></div>' +
       '<div class="th"><span>剩余</span><span>服务</span><span>到期时间</span><span>提醒</span></div>' +
@@ -542,13 +549,14 @@ dialog::backdrop { background: rgba(20, 24, 26, .38); }
       b.addEventListener('click', function (ev) {
         if (ev.target.closest('[data-edit]')) return;
         const id = b.dataset.id;
-        if (b.classList.contains('tr')) { selId = id; render(); }
+        if (b.classList.contains('tr')) { selId = id; sheetOpen = true; render(); }
         else if (b.dataset.go === 'subs') { selId = id; go('subs'); }
       });
     });
     document.querySelectorAll('[data-edit]').forEach(function (b) { b.addEventListener('click', function (ev) { ev.stopPropagation(); openForm(b.dataset.edit); }); });
     document.querySelectorAll('[data-del]').forEach(function (b) { b.addEventListener('click', function (ev) { ev.stopPropagation(); askDelete(b.dataset.del); }); });
     document.querySelectorAll('[data-test]').forEach(function (b) { b.addEventListener('click', function () { testNotify(b.dataset.test); }); });
+    document.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', function () { sheetOpen = false; render(); }); });
     document.querySelectorAll('[data-filter]').forEach(function (b) { b.addEventListener('click', function () { filter = b.dataset.filter; render(); }); });
     document.querySelectorAll('[data-go]').forEach(function (b) {
       b.addEventListener('click', function (ev) { ev.preventDefault(); if (b.dataset.id) selId = b.dataset.id; go(b.dataset.go); });
@@ -567,7 +575,7 @@ dialog::backdrop { background: rgba(20, 24, 26, .38); }
   }
 
   /* ---------- 操作 ---------- */
-  function go(v) { view = v; if (location.hash !== '#' + v) history.replaceState(null, '', '#' + v); render(); window.scrollTo(0, 0); }
+  function go(v) { if (v !== 'subs') sheetOpen = false; view = v; if (location.hash !== '#' + v) history.replaceState(null, '', '#' + v); render(); window.scrollTo(0, 0); }
 
   function requestPerm() {
     if (!('Notification' in window)) { alert('这个浏览器不支持桌面通知。'); return; }
